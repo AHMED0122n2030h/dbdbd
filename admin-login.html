@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GUIGUI - دخول الأدمن</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h1>🛡️ لوحة الأدمن</h1>
+      <p class="subtitle">دخول مسؤول الموقع أو أدمن مساعد</p>
+      <div class="error-msg" id="error"></div>
+
+      <!-- الخطوة 1: بوابة اسم/كلمة السر -->
+      <form id="gate-form">
+        <div class="form-group">
+          <label>اسم المستخدم</label>
+          <input class="input" type="text" id="a-user" required autocomplete="username" value="admin" />
+        </div>
+        <div class="form-group">
+          <label>كلمة المرور</label>
+          <input class="input" type="password" id="a-pass" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn primary">متابعة</button>
+      </form>
+
+      <!-- الخطوة 2: تسجيل دخول Supabase (لضمان صلاحية التعديل/الحذف) -->
+      <form id="sb-form" style="display:none">
+        <p class="subtitle" style="margin-top:0">
+          لتنفيذ التعديل والحذف: سجّل دخولًا بحساب Supabase الذى يملك صلاحية <b>admin</b>.
+          (إن لم يوجد أدمن بعد، سنقوم بترقية هذا الحساب تلقائيًا.)
+        </p>
+        <div class="form-group">
+          <label>البريد</label>
+          <input class="input" type="email" id="sb-email" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label>كلمة السر</label>
+          <input class="input" type="password" id="sb-pass" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn primary">دخول لوحة التحكم</button>
+        <button type="button" class="btn ghost" id="skip-sb" style="margin-top:8px;width:100%">
+          دخول للعرض فقط (بدون صلاحية تعديل)
+        </button>
+      </form>
+
+      <p class="auth-switch"><a href="index.html">← رجوع للموقع</a></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script>
+    // === بوابة اسم/كلمة السر ===
+    // الأدمن الرئيسى (ثابت):
+    const ROOT_ADMIN = { u: "admin", p: "admin" };
+    // أدمن مساعد: يُدار من داخل اللوحة ويُحفظ فى localStorage لهذا المتصفح.
+    // للمشاركة عبر متصفحات: صدّر/استورد القائمة من تبويب "الأدمن المساعد" داخل اللوحة.
+    function getAssistants() {
+      try { return JSON.parse(localStorage.getItem("guiguAssistants") || "[]"); }
+      catch { return []; }
+    }
+    function checkGate(u, p) {
+      if (u === ROOT_ADMIN.u && p === ROOT_ADMIN.p) return "root";
+      const found = getAssistants().find((a) => a.u === u && a.p === p);
+      return found ? "assistant" : null;
+    }
+
+    const err = document.getElementById("error");
+    const gateForm = document.getElementById("gate-form");
+    const sbForm = document.getElementById("sb-form");
+
+    gateForm.onsubmit = (e) => {
+      e.preventDefault();
+      err.classList.remove("show");
+      const u = document.getElementById("a-user").value.trim();
+      const p = document.getElementById("a-pass").value;
+      const role = checkGate(u, p);
+      if (!role) {
+        err.textContent = "بيانات غير صحيحة";
+        err.classList.add("show");
+        return;
+      }
+      sessionStorage.setItem("guiguAdminMode", "1");
+      sessionStorage.setItem("guiguAdminRole", role);
+      sessionStorage.setItem("guiguAdminUser", u);
+      gateForm.style.display = "none";
+      sbForm.style.display = "block";
+    };
+
+    document.getElementById("skip-sb").onclick = () => {
+      sessionStorage.setItem("guiguAdminReadOnly", "1");
+      location.href = "admin.html";
+    };
+
+    sbForm.onsubmit = async (e) => {
+      e.preventDefault();
+      err.classList.remove("show");
+      const email = document.getElementById("sb-email").value.trim();
+      const pass  = document.getElementById("sb-pass").value;
+      const sb = window.Guigu.supabase;
+
+      let { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        // جرّب إنشاء الحساب لو غير موجود
+        const signup = await sb.auth.signUp({ email, password: pass });
+        if (signup.error) {
+          err.textContent = signup.error.message || error.message;
+          err.classList.add("show");
+          return;
+        }
+        data = signup.data;
+      }
+      // تأكد من دور admin (أو ترقية أول حساب)
+      const uid = data.user?.id;
+      if (uid) {
+        const { data: roles } = await sb.from("user_roles").select("role").eq("user_id", uid);
+        const has = (roles || []).some((r) => r.role === "admin");
+        if (!has) {
+          const { data: claim } = await sb.rpc("claim_first_admin");
+          if (claim !== "ok" && claim !== "already_exists") {
+            err.textContent = "الحساب ليس أدمنًا فى قاعدة البيانات. اطلب من الأدمن الحالى ترقيتك أولًا.";
+            err.classList.add("show");
+            return;
+          }
+        }
+      }
+      sessionStorage.removeItem("guiguAdminReadOnly");
+      location.href = "admin.html";
+    };
+  </script>
+</body>
+</html>

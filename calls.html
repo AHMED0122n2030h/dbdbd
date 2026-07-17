@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GUIGUI - المكالمات</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .calls-wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .call-setup { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .call-setup input { flex:1; min-width:180px; padding:10px; border-radius:8px; border:1px solid #d0d7de; font-size:16px; }
+    .code-badge { background:#0b5cff; color:#fff; padding:6px 12px; border-radius:8px; font-family:monospace; font-size:18px; letter-spacing:2px; }
+    .videos-grid { display:grid; gap:8px; margin-top:14px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .video-tile { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:4/3; }
+    .video-tile video { width:100%; height:100%; object-fit:cover; background:#000; }
+    .video-tile .label { position:absolute; bottom:6px; right:8px; background:rgba(0,0,0,.55); color:#fff; padding:2px 8px; border-radius:6px; font-size:12px; }
+    .video-tile .muted-dot { position:absolute; top:6px; left:8px; background:#c0392b; color:#fff; padding:2px 6px; border-radius:6px; font-size:11px; }
+    .audio-only { display:flex; align-items:center; justify-content:center; color:#fff; font-size:42px; }
+    .controls-bar { position:sticky; bottom:0; background:#fff; padding:12px; border-top:1px solid #e6e8ee;
+      display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px; border-radius:12px; }
+    .controls-bar button { min-width:110px; }
+    .danger { background:#c0392b !important; color:#fff !important; }
+    .info-row { color:#555; font-size:14px; margin-top:6px; }
+    .participants { font-size:13px; color:#444; }
+  </style>
+</head>
+<body>
+  <main class="container calls-wrap">
+    <div class="card">
+      <h2 style="margin:0 0 10px">📞 المكالمات الجماعية (حتى 20 مشترك)</h2>
+      <p class="info-row">أنشئ غرفة مكالمة واحصل على كود، أو أدخل كود المكالمة للانضمام. صوت أو فيديو.</p>
+
+      <div id="lobby">
+        <div class="call-setup" style="margin-top:10px">
+          <input id="room-code" placeholder="كود الغرفة (مثال: 4F7K2P)" maxlength="10" />
+          <select id="call-mode" class="btn ghost" style="padding:10px">
+            <option value="video">فيديو + صوت</option>
+            <option value="audio">صوت فقط</option>
+          </select>
+          <button class="btn primary" id="join-btn">دخول الغرفة</button>
+          <button class="btn" id="create-btn">إنشاء غرفة جديدة</button>
+        </div>
+        <div class="info-row" id="lobby-msg"></div>
+      </div>
+
+      <div id="in-call" style="display:none">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px">
+          <div>الغرفة: <span class="code-badge" id="active-code">------</span></div>
+          <div class="participants">👥 المشتركون: <span id="peer-count">1</span> / 20</div>
+        </div>
+        <div class="videos-grid" id="videos-grid"></div>
+        <div class="controls-bar">
+          <button class="btn" id="toggle-mic">🎤 كتم الصوت</button>
+          <button class="btn" id="toggle-cam">📷 إيقاف الكاميرا</button>
+          <button class="btn danger" id="leave-btn">❌ إنهاء المكالمة</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="common.js"></script>
+  <script src="calls.js"></script>
+  <footer>© GUIGUI</footer>
+</body>
+</html>

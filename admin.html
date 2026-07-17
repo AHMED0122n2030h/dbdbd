@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GUIGUI - لوحة الأدمن</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .adm-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    .adm-toolbar input{flex:1;min-width:220px}
+    .adm-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .adm-ro-banner{background:#3a2614;color:#ffb56a;padding:10px 14px;border-radius:10px;margin:10px 0}
+    .adm-warn{color:#e74c3c}
+    .adm-mono{font-family:monospace;font-size:12px;color:var(--muted);word-break:break-all}
+    .adm-inline{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .tabs{flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <main class="container" style="max-width:1080px">
+    <h2 style="margin:16px 0">🛡️ لوحة تحكم الأدمن</h2>
+    <div id="mode-info" class="adm-mono"></div>
+    <div id="ro-banner" class="adm-ro-banner" style="display:none">
+      أنت فى وضع <b>العرض فقط</b>. لتنفيذ التعديل/الحذف/الحظر: سجّل الخروج ثم ادخل عبر
+      <a href="admin-login.html">صفحة دخول الأدمن</a> باستخدام حساب Supabase له صلاحية admin.
+    </div>
+
+    <div class="tabs" style="max-width:100%">
+      <button class="active" data-tab="reports" type="button">🚩 البلاغات</button>
+      <button data-tab="posts" type="button">📝 المنشورات</button>
+      <button data-tab="comments" type="button">💬 التعليقات</button>
+      <button data-tab="messages" type="button">📩 الرسائل الخاصة</button>
+      <button data-tab="gmessages" type="button">👥 رسائل المجموعات</button>
+      <button data-tab="groups" type="button">🗂️ المجموعات والأعضاء</button>
+      <button data-tab="users" type="button">👤 المستخدمون</button>
+      <button data-tab="broadcast" type="button">📢 إشعار للجميع</button>
+      <button data-tab="assistants" type="button">🔑 الأدمن المساعد</button>
+    </div>
+
+    <section id="tab-reports" class="tab-content"></section>
+    <section id="tab-posts" class="tab-content" style="display:none"></section>
+    <section id="tab-comments" class="tab-content" style="display:none"></section>
+    <section id="tab-messages" class="tab-content" style="display:none"></section>
+    <section id="tab-gmessages" class="tab-content" style="display:none"></section>
+    <section id="tab-groups" class="tab-content" style="display:none"></section>
+    <section id="tab-users" class="tab-content" style="display:none"></section>
+
+    <section id="tab-broadcast" class="tab-content" style="display:none">
+      <div class="card">
+        <h3>إرسال إشعار لكل المستخدمين</h3>
+        <textarea class="input" id="bc-msg" placeholder="اكتب رسالة الأدمن هنا…"></textarea>
+        <button class="btn primary" id="bc-send" style="margin-top:10px">إرسال للجميع</button>
+      </div>
+    </section>
+
+    <section id="tab-assistants" class="tab-content" style="display:none">
+      <div class="card">
+        <h3>🔑 إدارة الأدمن المساعد</h3>
+        <p class="adm-mono">
+          الأدمن المساعد يدخل من صفحة دخول الأدمن نفسها باسم المستخدم وكلمة السر التى تحددها هنا.
+          هذه القائمة مخزَّنة فى هذا المتصفح (localStorage). لمشاركتها مع متصفح آخر: استخدم "تصدير"
+          ثم "استيراد" فى المتصفح الآخر.
+        </p>
+        <div class="adm-row">
+          <input class="input" id="asst-user" placeholder="اسم المستخدم للمساعد" style="flex:1;min-width:180px" />
+          <input class="input" id="asst-pass" placeholder="كلمة السر" style="flex:1;min-width:180px" />
+          <button class="btn primary" id="asst-add">إضافة مساعد</button>
+        </div>
+        <div id="asst-list" style="margin-top:12px"></div>
+        <div class="adm-row" style="margin-top:16px">
+          <button class="btn ghost" id="asst-export">تصدير القائمة</button>
+          <button class="btn ghost" id="asst-import">استيراد قائمة</button>
+        </div>
+        <textarea class="input" id="asst-json" style="margin-top:10px;min-height:80px" placeholder='JSON مثل: [{"u":"name","p":"pass"}]'></textarea>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="common.js"></script>
+  <script>
+    // بوابة الوصول: إما وضع الأدمن المستقل، أو مستخدم Supabase له دور admin
+    (function () {
+      const isGate = sessionStorage.getItem("guiguAdminMode") === "1";
+      if (!isGate) {
+        window.Guigu.supabase.auth.getSession().then(({ data }) => {
+          if (!data.session) location.href = "admin-login.html";
+        });
+        return;
+      }
+      const nav = document.createElement("nav");
+      nav.className = "navbar";
+      const who = sessionStorage.getItem("guiguAdminUser") || "admin";
+      const role = sessionStorage.getItem("guiguAdminRole") || "root";
+      nav.innerHTML = `
+        <div class="brand">GUIGUI · Admin (${who}${role === "assistant" ? " · مساعد" : ""})</div>
+        <div class="nav-links">
+          <a href="index.html">عرض الموقع</a>
+          <button class="btn ghost" id="admin-logout">خروج الأدمن</button>
+        </div>`;
+      document.body.prepend(nav);
+      document.getElementById("admin-logout").onclick = async () => {
+        sessionStorage.removeItem("guiguAdminMode");
+        sessionStorage.removeItem("guiguAdminRole");
+        sessionStorage.removeItem("guiguAdminUser");
+        sessionStorage.removeItem("guiguAdminReadOnly");
+        try { await window.Guigu.supabase.auth.signOut(); } catch {}
+        location.href = "index.html";
+      };
+      // تجاوز buildNavbar فى admin.js
+      window.GuiguCommon = window.GuiguCommon || {};
+      window.GuiguCommon.buildNavbar = async () => {
+        const { data } = await window.Guigu.supabase.auth.getUser();
+        return {
+          user: data?.user || { id: "00000000-0000-0000-0000-000000000000" },
+          isAdmin: true,
+          hasSbSession: !!data?.user,
+        };
+      };
+    })();
+  </script>
+  <script src="admin.js"></script>
+</body>
+</html>

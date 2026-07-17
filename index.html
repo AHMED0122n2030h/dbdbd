@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GUIGUI - الرئيسية</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <!-- شريط الستوري -->
+    <div class="stories-bar" id="stories-bar">
+      <div class="empty" style="padding:20px;flex:1">جارٍ تحميل الستوري…</div>
+    </div>
+
+    <!-- إنشاء منشور -->
+    <div class="card create-post">
+      <textarea id="post-content" placeholder="ماذا يدور في بالك؟"></textarea>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <label class="file-label">📷 صورة
+          <input type="file" id="post-image" accept="image/*" />
+        </label>
+        <label class="file-label">🎬 فيديو
+          <input type="file" id="post-video" accept="video/*" />
+        </label>
+        <img id="preview" class="preview-thumb" style="display:none" />
+        <video id="preview-video" class="preview-video" controls style="display:none"></video>
+        <div style="flex:1"></div>
+        <button class="btn primary" id="publish-btn">نشر</button>
+      </div>
+    </div>
+
+    <div id="feed"><div class="empty">جارٍ التحميل…</div></div>
+  </main>
+
+  <!-- عارض الستوري -->
+  <div class="story-viewer" id="story-viewer">
+    <button class="close-x" id="story-close">✕</button>
+    <div class="frame" id="story-frame"></div>
+    <div style="color:#fff;margin-top:14px;font-size:13px" id="story-caption"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="common.js"></script>
+  <script src="stories.js"></script>
+  <script src="feed_v2.js"></script>
+  <footer>© GUIGUI</footer>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GUIGUI - المجموعات</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="chat-layout">
+    <aside class="chat-sidebar">
+      <div style="padding:12px;border-bottom:1px solid var(--border);display:flex;gap:8px">
+        <input class="input" id="new-group" placeholder="اسم مجموعة جديدة" />
+        <button class="btn primary" id="create-group-btn">+</button>
+      </div>
+      <div id="group-list" style="overflow-y:auto;flex:1"></div>
+    </aside>
+    <section class="chat-main">
+      <div id="group-header" style="padding:12px;border-bottom:1px solid var(--border);font-weight:700">
+        اختر مجموعة أو أنشئ واحدة
+      </div>
+      <div id="group-msgs" class="messages"></div>
+      <form id="group-form" class="chat-input" style="display:none">
+        <input class="input" id="gmsg-input" placeholder="اكتب رسالة…" required autocomplete="off" />
+        <button class="btn primary" type="submit">إرسال</button>
+      </form>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="common.js"></script>
+  <script src="groups.js"></script>
+<footer style="text-align:center;padding:20px;color:#888;font-size:12px;margin-top:30px;border-top:1px solid rgba(255,255,255,0.05)">© GUIGUI · <a href="admin-login.html" style="color:#666;text-decoration:none">·</a></footer></body>
+</html>
